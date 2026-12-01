@@ -461,10 +461,10 @@
     "agency": "인천 제물포구",
     "source": "https://youth.incheon.go.kr/youthpolicy/youthPolicyInfoDetail.do?poly_seq=403",
     "opens": "2026-07-06",
-    "closes": "2026-11-30",
+    "closes": "2026-12-01",
     "availability": "closed",
-    "verifiedOn": "2026-11-14",
-    "updatedOn": "2026-11-14",
+    "verifiedOn": "2026-12-01",
+    "updatedOn": "2026-12-01",
     "benefit": "이사비·중개보수 실비 최대 40만 원",
     "summary": "제물포구에 전입했거나 구 안에서 이사한 청년에게 이사비와 중개보수를 지원하는 사업입니다.",
     "criteria": ["19~39세 무주택 청년 세대주로 전입신고를 마치고 제물포구에 거주해야 합니다.", "본인 명의의 전·월세 계약과 공고에 명시된 소득 등 요건을 확인하세요."],
@@ -496,7 +496,8 @@
       "conditions": [
         "건강보험료로 산정한 기준 중위소득 150% 이하가 적용됩니다."
       ]
-    }
+    },
+    "scheduleUpdate": "공식 출처에서 접수 마감을 확인했습니다."
   },
   {
     "slug": "anseong-youth-moving-2026",
