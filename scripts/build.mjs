@@ -171,14 +171,14 @@ function page({ heading, summary, route, body, trail = [], pageName = heading, f
 </html>`;
 }
 
-function noticeRow(notice, headingTag = 'h2') {
+function noticeRow(notice) {
   const { age, audiences: groups, channels } = notice.application ?? {};
   const keywords = [notice.summary, ...notice.criteria, ...(groups ?? []).map(key => audiences[key]), ...(channels ?? []).map(key => applicationChannels[key])].join(' ');
   return `<article class="notice" data-region="${notice.region}" data-locality="${escape(locality(notice))}" data-category="${notice.category}" data-age="${age?.join(',') ?? ''}" data-audiences="${groups?.join(',') ?? ''}" data-channels="${channels?.join(',') ?? ''}" data-updated="${notice.updatedOn}" data-keywords="${escape(keywords)}">
     <a class="notice-link" href="${path(notice)}" aria-labelledby="${notice.slug}-title">
       <div class="notice-main">
         <p class="notice-category">${escape(locationLabel(notice))} · ${categories[notice.category]}</p>
-        <${headingTag} id="${notice.slug}-title">${escape(notice.title)}</${headingTag}>
+        <h3 id="${notice.slug}-title">${escape(notice.title)}</h3>
         <p class="benefit">${escape(notice.benefit)}${age ? ` · 만 ${age[0]}~${age[1]}세` : ''}</p>
         <p class="notice-age-unknown" hidden>연령 조건은 공고에서 확인</p>
       </div>
@@ -242,13 +242,13 @@ const summaries = new Map();
 for (const { summary } of notices) summaries.set(summary, (summaries.get(summary) ?? 0) + 1);
 
 await rm(dist, { recursive: true, force: true });
-await emit('index.html', page({ heading: `청년 주거지원 공고와 신청 방법 | ${title}`, summary: description, route: '/', body: `
+await emit('index.html', page({ heading: `전국 청년 주거지원 공고와 신청 방법 | ${title}`, summary: description, route: '/', body: `
   <main class="wrap programs" id="main">
     <h1>청년 주거지원</h1>
-    <p class="lead">월세·보증금 이자·임대주택 공고를 찾아보고, 신청 조건과 공식 접수처를 확인하세요.</p>
-    <nav class="home-links" aria-label="접수 공고와 신청 안내">
+    <p class="lead">전국 청년 월세·이사비·보증금 이자·임대주택 공고를 지역과 접수 상태로 찾아보세요. 공고마다 신청 조건, 마감일과 공식 접수처를 확인할 수 있습니다.</p>
+    <nav class="home-links" aria-label="청년 주거지원 빠른 이동">
       <a class="open-notices-link" href="/?status=open#programs">접수 중 <span id="open-notice-count">${activeCount}건</span></a>
-      ${guides.map(guide => `<a href="${guidePath(guide)}">${escape(guide.title)}</a>`).join('')}
+      <a href="#application-guides">신청 안내</a>
     </nav>
     <section id="programs" aria-labelledby="program-title">
       <h2 id="program-title" class="sr-only">청년 주거지원 공고</h2>
@@ -271,6 +271,12 @@ await emit('index.html', page({ heading: `청년 주거지원 공고와 신청 �
       <p class="empty" id="empty" hidden>조건에 맞는 공고가 없어요.</p>
       <div class="notice-list" id="notices">${ordered.map(noticeRow).join('')}</div>
     </section>
+    <section class="application-section home-guides" aria-labelledby="application-guides">
+      <h2 id="application-guides">청년 주거지원 신청 안내</h2>
+      <ul class="criteria">
+        ${guides.map(guide => `<li><a href="${guidePath(guide)}">${escape(guide.title)}</a><p>${escape(guide.summary)}</p></li>`).join('')}
+      </ul>
+    </section>
     <section class="subscribe" id="subscribe" aria-labelledby="subscribe-title">
       <h2 id="subscribe-title">새 공고 구독</h2>
       <div class="feed-links"><a href="/rss.xml" data-analytics-event="rss_link_click" data-rss-region="all">전체 RSS</a><details><summary>지역별 RSS</summary><div class="regional-feeds">${feedRegions.map(region => `<a href="/rss/${region}.xml" data-analytics-event="rss_link_click" data-rss-region="${region}">${regions[region]} RSS</a>`).join('')}</div></details>${email ? `<a href="${escape(email)}">이메일</a>` : ''}</div>
@@ -288,16 +294,17 @@ for (const guide of guides) {
         <article>
           <h1>${escape(guide.title)}</h1>
           <p class="lead">${escape(guide.intro)}</p>
-          <section class="application-section" aria-labelledby="guide-notices">
-            <h2 id="guide-notices">모집 공고와 접수 상태</h2>
-            ${guideRows.length ? `<div class="notice-list">${guideRows.map(notice => noticeRow(notice, 'h3')).join('')}</div>`
-              : '<p class="note">현재 등록된 모집 공고가 없습니다.</p>'}
-          </section>
+          <div class="source-links"><a href="#guide-notices">모집 공고와 접수 상태 바로 보기</a></div>
           ${guide.sections.map(section => `<section class="application-section">
             <h2>${escape(section.heading)}</h2>
             <p>${escape(section.text)}</p>
             <p class="note"><a href="${escape(section.source)}">${escape(section.sourceLabel)}</a></p>
           </section>`).join('')}
+          <section class="application-section" aria-labelledby="guide-notices">
+            <h2 id="guide-notices">모집 공고와 접수 상태</h2>
+            ${guideRows.length ? `<div class="notice-list">${guideRows.map(noticeRow).join('')}</div>`
+              : '<p class="note">현재 등록된 모집 공고가 없습니다.</p>'}
+          </section>
           <p class="note">안내 확인일 ${dateTime(guide.reviewedOn)}</p>
           <div class="source-links"><a href="${feed}" data-analytics-event="rss_link_click" data-rss-region="${guide.region ?? 'all'}">${guide.region ? regions[guide.region] : '전체'} 새 공고 RSS</a></div>
         </article>
@@ -322,7 +329,7 @@ for (const notice of notices) {
         <div class="source-links"><a class="action" href="${escape(notice.source)}" data-analytics-event="official_notice_click">공식 공고 보기 <span aria-hidden="true">↗</span></a>${notice.scheduleSource ? `<a href="${escape(notice.scheduleSource)}">공식 접수 일정 확인 ↗</a>` : ''}</div>
         ${applicationDetails(notice)}
         <p class="note">${escape(notice.agency)} · 정보 반영일 ${dateTime(notice.updatedOn)}</p>
-        <div class="source-links"><a href="/?status=open#programs">접수 중인 다른 공고 보기</a>${notice.region === 'national' ? '' : `<a href="/rss/${notice.region}.xml" data-analytics-event="rss_link_click" data-rss-region="${notice.region}">${regions[notice.region]} 새 공고 RSS</a>`}</div>
+        <div class="source-links"><a href="/?status=open#programs">접수 중인 다른 공고 보기</a>${guide ? `<a href="${guidePath(guide)}">${escape(guide.title)}</a>` : ''}${notice.region === 'national' ? '' : `<a href="/rss/${notice.region}.xml" data-analytics-event="rss_link_click" data-rss-region="${notice.region}">${regions[notice.region]} 새 공고 RSS</a>`}</div>
       </article>
     </main>` }));
 }
@@ -340,7 +347,9 @@ const sitemapEntries = [
   ...guides.map(guide => [guidePath(guide), [guide.reviewedOn, ...guideNotices.get(guide).map(notice => notice.updatedOn)].sort().at(-1)]),
   ...notices.map(notice => [path(notice), notice.updatedOn]),
 ];
-await emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc></url>${sitemapEntries.map(([route, lastmod]) => `<url><loc>${origin}${route}</loc><lastmod>${lastmod}</lastmod></url>`).join('')}</urlset>`);
+const homeLastmod = sitemapEntries.map(([, lastmod]) => lastmod).sort().at(-1);
+sitemapEntries.unshift(['/', homeLastmod]);
+await emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapEntries.map(([route, lastmod]) => `<url><loc>${origin}${route}</loc><lastmod>${lastmod}</lastmod></url>`).join('')}</urlset>`);
 await mkdir(new URL('assets/', dist), { recursive: true });
 for (const asset of ['styles.css', 'filter.mjs', 'schedule.mjs', 'eligibility.mjs', 'analytics.mjs']) {
   await copyFile(new URL(`../src/${asset}`, import.meta.url), new URL(`assets/${asset}`, dist));

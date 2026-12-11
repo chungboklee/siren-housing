@@ -45,6 +45,9 @@ h1, h2 { line-height: 1.34; word-break: keep-all; }
 .home-links a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; font-size: .9rem; font-weight: 650; color: var(--green); text-underline-offset: .2em; }
 .home-links .open-notices-link { padding-inline: .85rem; border-radius: .65rem; background: var(--green-soft); text-decoration: none; }
 .home-links .open-notices-link:hover { text-decoration: underline; }
+.home-guides h2 { font-size: 1.2rem; }
+.home-guides li + li { margin-top: .75rem; }
+.home-guides li p { color: var(--muted); font-size: .92rem; }
 .search-field { margin-top: 1.25rem; max-width: 30rem; }
 .search-field input, .advanced-fields input, .advanced-fields select {
   width: 100%;
