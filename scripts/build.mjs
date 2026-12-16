@@ -232,6 +232,7 @@ const ordered = [...notices].sort((first, second) => compareSchedules(
   noticeState(second.opens, second.closes, now, second.availability), second.closes,
 ));
 const siteTrail = [[title, '/']];
+const seoulRentGuide = guides.find(guide => guide.slug === 'seoul-youth-rent');
 const guideNotices = new Map(guides.map(guide => [guide, ordered.filter(notice =>
   (!guide.region || notice.region === guide.region) &&
   (!guide.agency || notice.agency === guide.agency) &&
@@ -248,6 +249,7 @@ await emit('index.html', page({ heading: `전국 청년 주거지원 공고와 �
     <p class="lead">전국 청년 월세·이사비·보증금 이자·임대주택 공고를 지역과 접수 상태로 찾아보세요. 공고마다 신청 조건, 마감일과 공식 접수처를 확인할 수 있습니다.</p>
     <nav class="home-links" aria-label="청년 주거지원 빠른 이동">
       <a class="open-notices-link" href="/?status=open#programs">접수 중 <span id="open-notice-count">${activeCount}건</span></a>
+      ${seoulRentGuide ? `<a href="${guidePath(seoulRentGuide)}">서울 청년월세지원</a>` : ''}
       <a href="#application-guides">신청 안내</a>
     </nav>
     <section id="programs" aria-labelledby="program-title">
