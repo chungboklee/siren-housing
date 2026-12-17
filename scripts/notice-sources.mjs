@@ -1,4 +1,3 @@
-import { load } from 'cheerio';
 import { applicationFromLines, channelsFrom } from './application-details.mjs';
 
 export const clean = value => value.replace(/\s+/g, ' ').trim();
@@ -240,21 +239,3 @@ export const sources = [
     },
   },
 ];
-
-export async function fetchPage(address, host) {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const response = await fetch(address, {
-        redirect: 'error', headers: { accept: 'text/html', 'user-agent': 'SirenHousing/1.0 (+https://github.com/chungboklee/siren-housing)' },
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (new URL(response.url).hostname !== host || !response.ok) throw new Error(`HTTP ${response.status}`);
-      const buffer = Buffer.from(await response.arrayBuffer());
-      if (buffer.byteLength > 5_000_000) throw new Error('page too large');
-      const html = buffer.toString('utf8');
-      return { $: load(html), html };
-    } catch (error) {
-      if (attempt === 1) throw new Error(`request failed: ${error.message}`);
-    }
-  }
-}

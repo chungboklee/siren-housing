@@ -1,8 +1,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { koreaDay } from '../src/schedule.mjs';
-import { categoryFor, clean, fetchPage, period, sources } from './notice-sources.mjs';
+import { categoryFor, clean, period, sources } from './notice-sources.mjs';
 import { mergeApplication } from './application-details.mjs';
+import { CrawlDeferred, createCrawler } from './crawl.mjs';
 
 const noticesFile = new URL('../data/notices.json', import.meta.url);
 const daejeonApplication = 'https://daejeonyouthportal.kr/content/CT_000000000059/cntPage.do?category=19&commonMenuNo=438_323_514_521&section=1';
@@ -73,11 +74,14 @@ function makeNotice(adapter, item, observed, today) {
   return notice;
 }
 
-export async function sync(notices, { fetch = fetchPage, today = koreaDay(), sourcesToCheck = sources } = {}) {
+export async function sync(notices, { fetch = createCrawler().fetchPage, recordDeferred = () => {},
+  today = koreaDay(), sourcesToCheck = sources } = {}) {
   let added = 0;
   let updated = 0;
   let checked = 0;
   const failures = [];
+  const dayNumber = Date.parse(today) / 86_400_000;
+  const archiveCutoff = new Date((dayNumber - 30) * 86_400_000).toISOString().slice(0, 10);
   await Promise.all(sourcesToCheck.map(async adapter => {
     const existing = new Map(notices.flatMap(notice => {
       const id = sourceId(adapter, notice.source);
@@ -94,7 +98,7 @@ export async function sync(notices, { fetch = fetchPage, today = koreaDay(), sou
     }));
     for (const [index, result] of listed.entries()) {
       if (result.status === 'rejected') {
-        failures.push(`${adapter.key} listing ${index + 1}: ${result.reason.message}`);
+        if (!(result.reason instanceof CrawlDeferred)) failures.push(`${adapter.key} listing ${index + 1}: ${result.reason.message}`);
         continue;
       }
       for (const item of result.value) {
@@ -113,6 +117,12 @@ export async function sync(notices, { fetch = fetchPage, today = koreaDay(), sou
     const corrections = [];
     for (const item of items.values()) {
       const previous = existing.get(item.id);
+      if (previous?.closes && previous.closes.slice(0, 10) < archiveCutoff &&
+          item.status !== 'open' && item.title === previous.title && !correction.test(item.title) &&
+          dayNumber % 7 !== Number(item.id) % 7) {
+        recordDeferred(adapter.host, 'closed-weekly');
+        continue;
+      }
       item.source ??= adapter.detailUrl(item.id);
       let observed;
       try {
@@ -121,7 +131,7 @@ export async function sync(notices, { fetch = fetchPage, today = koreaDay(), sou
         if (!observed.title) throw new Error('notice title missing');
         checked += 1;
       } catch (error) {
-        failures.push(`${adapter.key} notice ${item.id}: ${error.message}`);
+        if (!(error instanceof CrawlDeferred)) failures.push(`${adapter.key} notice ${item.id}: ${error.message}`);
         continue;
       }
       if (previous) {
@@ -178,7 +188,7 @@ export async function sync(notices, { fetch = fetchPage, today = koreaDay(), sou
       if (applySchedule(daejeon, { ...dates, status }, today)) updated += 1;
       checked += 1;
     } catch (error) {
-      failures.push(`daejeon application: ${error.message}`);
+      if (!(error instanceof CrawlDeferred)) failures.push(`daejeon application: ${error.message}`);
     }
   }
   return { added, updated, checked, failures };
@@ -187,7 +197,10 @@ export async function sync(notices, { fetch = fetchPage, today = koreaDay(), sou
 async function main() {
   const notices = JSON.parse(await readFile(noticesFile, 'utf8'));
   const originalSlugs = new Set(notices.map(notice => notice.slug));
-  const { added, updated, checked, failures } = await sync(notices);
+  const crawler = createCrawler({ log: console.log });
+  const { added, updated, checked, failures } = await sync(notices, {
+    fetch: crawler.fetchPage, recordDeferred: crawler.recordDeferred,
+  }).finally(crawler.logSummary);
   for (const failure of failures) console.warn(process.env.GITHUB_ACTIONS ? `::warning::${failure}` : failure);
   console.log(`Official pages checked: ${checked}; added: ${added}; updated: ${updated}; failures: ${failures.length}`);
   const write = process.argv.includes('--write');
